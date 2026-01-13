@@ -3,155 +3,163 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Race Event Manager</title>
-    <style>
-        :root { --primary: #2563eb; --danger: #dc2626; --success: #16a34a; }
-        body { font-family: -apple-system, system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: #f8fafc; color: #1e293b; }
-        
-        /* Header & Total */
-        .header { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); text-align: center; margin-bottom: 20px; }
-        .total-display { font-size: 2rem; font-weight: 800; color: var(--primary); }
-        
-        /* Admin Controls */
-        .admin-section { background: #eff6ff; border: 2px dashed #bfdbfe; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
-        .hidden { display: none !important; }
-        
-        /* Inputs */
-        .input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-        input { padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem; }
-        button { padding: 12px 20px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: opacity 0.2s; }
-        
-        /* Buttons */
-        .btn-add { background: var(--success); color: white; width: 100%; }
-        .btn-del { background: var(--danger); color: white; padding: 5px 10px; font-size: 0.8rem; }
-        .btn-download { background: #64748b; color: white; margin-top: 10px; }
-
-        /* List Styling */
-        .event-card { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; border-left: 5px solid var(--primary);
-                      display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .event-info b { font-size: 1.1rem; }
-    </style>
+    <title>Event Manager</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
-
-    <div class="header">
-        <h1>Race Schedule</h1>
-        <div class="total-display">Total: $<span id="total-val">0.00</span></div>
-        <button class="btn-download" onclick="downloadAsTxt()">Download .txt Backup</button>
-    </div>
-
-    <div id="login-area" style="text-align: center; margin-bottom: 20px;">
-        <input type="password" id="passInput" placeholder="Enter Password to Edit">
-        <button onclick="unlockAdmin()" style="background: #334155; color: white;">Unlock Admin</button>
-    </div>
-
-    <div id="adminPanel" class="admin-section hidden">
-        <h3>Add New Event</h3>
-        <div class="input-group">
-            <input type="date" id="eventDate">
-            <input type="number" id="eventAmount" placeholder="Amount ($)">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-flag-checkered"></i>
+                <span>EVENT MANAGER</span>
+            </div>
+            <nav class="header-nav">
+                <button class="nav-btn" id="menuToggle">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>NEW EVENT</span>
+                </button>
+            </nav>
         </div>
-        <input type="text" id="eventName" placeholder="Event Name / Description" style="width: 96%; margin-bottom: 10px;">
-        <button class="btn-add" onclick="saveEvent()">Save to Google Sheet</button>
-        <p style="font-size: 0.8rem; color: #64748b;">Admin Mode Active: Delete buttons enabled below.</p>
+    </header>
+
+    <!-- Dropdown Panel -->
+    <div class="dropdown-panel" id="dropdownPanel">
+        <div class="dropdown-inner">
+            <div class="panel-header">
+                <h2><i class="fas fa-calendar-plus"></i> Add New Event</h2>
+                <button class="close-btn" id="closePanel">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form class="event-form" id="eventForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eventDate">DATE</label>
+                        <input type="text" id="eventDate" placeholder="tomorrow, next saturday, Dec 25..." autocomplete="off">
+                        <span class="helper-text">Natural language or standard date format</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="eventTitle">EVENT NAME</label>
+                        <input type="text" id="eventTitle" placeholder="Enter event name..." autocomplete="off">
+                    </div>
+                    
+                    <div class="form-group price-group">
+                        <label for="eventPrice">TICKET PRICE</label>
+                        <div class="price-input-wrapper">
+                            <span class="currency">$</span>
+                            <input type="number" id="eventPrice" placeholder="0.00" step="0.01" min="0">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        <i class="fas fa-check"></i>
+                        SUBMIT EVENT
+                    </button>
+                    <div class="secondary-actions">
+                        <button type="button" class="action-btn import-btn" id="importBtn">
+                            <i class="fas fa-upload"></i>
+                            IMPORT
+                        </button>
+                        <button type="button" class="action-btn export-btn" id="exportBtn">
+                            <i class="fas fa-download"></i>
+                            EXPORT
+                        </button>
+                    </div>
+                </div>
+                <input type="file" id="fileInput" accept=".json" hidden>
+            </form>
+        </div>
     </div>
 
-    <div id="schedule-list">Loading schedule...</div>
+    <!-- Backdrop -->
+    <div class="backdrop" id="backdrop"></div>
 
-    <script>
-        // 1. PASTE YOUR URL HERE
-        const SCRIPT_URL = "https://script.googleusercontent.com/macros/echo?user_content_key=AehSKLh3RelwzUrei2Ksg6mMxHEY1b6DDXaOS9-iP7M4IoIJPf3cwfvC574z1gX-TAducn8Qtw9Amg3H832SyLNbS337LHcn4QblCX9tMKGCXF9VJOiJRomyMyxUdj-trdJboL_2SnFsPgn14bTPMZwYOiF6BkbV_Si5VnN7zyCQcwAuMrDaWkk2ueUbmu5S7yaoqi0N3SAHIc82KCmsipwIcLjnandECtHo5qW3f0cSlpSxmiZ2bcLUww3IoR10E0tRwHOMrVCdrKXYbnAFJ1piU5RGgqm6mPLEgValfSjr&lib=M2LoNasERp8-NKigbRwY0-S2ON0KWX6tL";
-        
-        // 2. SET YOUR PASSWORD HERE
-        const MASTER_PASS = "race2025"; 
-
-        let isAdmin = false;
-        let currentData = [];
-
-        function unlockAdmin() {
-            const val = document.getElementById('passInput').value;
-            if(val === MASTER_PASS) {
-                isAdmin = true;
-                document.getElementById('adminPanel').classList.remove('hidden');
-                document.getElementById('login-area').classList.add('hidden');
-                renderList(); // Refresh to show delete buttons
-            } else {
-                alert("Wrong password!");
-            }
-        }
-
-        async function loadEvents() {
-            try {
-                const resp = await fetch(SCRIPT_URL);
-                currentData = await resp.json();
-                renderList();
-            } catch (e) {
-                document.getElementById('schedule-list').innerHTML = "Error loading data. Check Script URL.";
-            }
-        }
-
-        function renderList() {
-            let html = "";
-            let total = 0;
-
-            currentData.forEach(ev => {
-                total += parseFloat(ev.amount || 0);
-                html += `
-                    <div class="event-card">
-                        <div class="event-info">
-                            <b>${ev.name}</b><br>
-                            <small>${ev.date}</small> — $${parseFloat(ev.amount).toLocaleString()}
-                        </div>
-                        ${isAdmin ? `<button class="btn-del" onclick="deleteEvent('${ev.id}')">Remove</button>` : ''}
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Stats Section -->
+        <section class="stats-section">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-calendar"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="totalEvents">0</span>
+                        <span class="stat-label">Total Events</span>
                     </div>
-                `;
-            });
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon upcoming"><i class="fas fa-clock"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="upcomingEvents">0</span>
+                        <span class="stat-label">Upcoming</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon attended"><i class="fas fa-check-circle"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="attendedEvents">0</span>
+                        <span class="stat-label">Attended</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon money"><i class="fas fa-dollar-sign"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-number" id="totalSpent">$0</span>
+                        <span class="stat-label">Total Spent</span>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-            document.getElementById('schedule-list').innerHTML = html || "No events found.";
-            document.getElementById('total-val').innerText = total.toLocaleString(undefined, {minimumFractionDigits: 2});
-        }
-
-        async function saveEvent() {
-            const date = document.getElementById('eventDate').value;
-            const name = document.getElementById('eventName').value;
-            const amount = document.getElementById('eventAmount').value;
+        <!-- Schedule Section -->
+        <section class="schedule-section">
+            <div class="section-header">
+                <h2><i class="fas fa-list"></i> EVENT SCHEDULE</h2>
+                <div class="filter-tabs">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="upcoming">Upcoming</button>
+                    <button class="filter-btn" data-filter="attended">Attended</button>
+                    <button class="filter-btn" data-filter="cancelled">Cancelled</button>
+                </div>
+            </div>
             
-            if(!date || !name || !amount) return alert("Fill all fields");
+            <div class="events-list" id="eventsList">
+                <!-- Events rendered here -->
+            </div>
+        </section>
+    </main>
 
-            // Show loading state
-            document.getElementById('adminPanel').style.opacity = "0.5";
-            
-            await fetch(`${SCRIPT_URL}?action=add&date=${date}&name=${name}&amount=${amount}`, { method: 'POST' });
-            
-            // Clear inputs and reload
-            document.getElementById('eventName').value = "";
-            document.getElementById('eventAmount').value = "";
-            document.getElementById('adminPanel').style.opacity = "1";
-            loadEvents();
-        }
+    <!-- Confirmation Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-icon" id="modalIcon">
+                <i class="fas fa-question"></i>
+            </div>
+            <h3 class="modal-title" id="modalTitle">Confirm Action</h3>
+            <p class="modal-message" id="modalMessage">Are you sure?</p>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel-btn" id="modalCancel">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="modal-btn confirm-btn" id="modalConfirm">
+                    <i class="fas fa-check"></i> Confirm
+                </button>
+            </div>
+        </div>
+    </div>
 
-        async function deleteEvent(id) {
-            if(confirm("Are you sure you want to remove this entry?")) {
-                await fetch(`${SCRIPT_URL}?action=delete&id=${id}`, { method: 'POST' });
-                loadEvents();
-            }
-        }
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMessage">Success</span>
+    </div>
 
-        function downloadAsTxt() {
-            let content = "RACE SCHEDULE BACKUP\n====================\n";
-            currentData.forEach(ev => {
-                content += `[${ev.date}] ${ev.name}: $${ev.amount}\n`;
-            });
-            content += `====================\nTOTAL: $${document.getElementById('total-val').innerText}`;
-
-            const blob = new Blob([content], { type: "text/plain" });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = "race_schedule.txt";
-            link.click();
-        }
-
-        loadEvents();
-    </script>
+    <script src="script.js"></script>
 </body>
 </html>
