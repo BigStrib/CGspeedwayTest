@@ -2,8 +2,9 @@
     "name": "CGspeedway",
     "short_name": "CGspeedway",
     "description": "Speedway Price List",
-    "start_url": "/",
-    "scope": "/",
+    "start_url": "./",
+    "scope": "./",
+
     "display": "standalone",
     "orientation": "any",
     "background_color": "#000000",
