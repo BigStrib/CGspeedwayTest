@@ -1,6 +1,6 @@
 {
-    "name": "CGspeedway",
-    "short_name": "CGspeedway",
+    "name": "CGspeedwayTest",
+    "short_name": "CGspeedwayTest",
     "description": "Speedway Price List",
     "start_url": "./",
     "scope": "./",
